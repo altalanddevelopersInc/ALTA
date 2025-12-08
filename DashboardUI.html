@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALTALAND Materials Dashboard</title>
+  <style>
+    :root{--brand:#7b1e1e;--bg:#f4f6f9;--card:#fff;--text:#222;--muted:#777}
+    body{font-family:Segoe UI, Arial; margin:0; background:var(--bg); color:var(--text)}
+    .topbar{background:var(--brand);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+    .container{padding:20px;max-width:1200px;margin:auto}
+    .card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08);margin-bottom:16px}
+    table{width:100%;border-collapse:collapse} th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    .btn{background:var(--brand);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    input,select{padding:8px;border-radius:8px;border:1px solid #ccc}
+  </style>
+</head>
+<body>
+  <div class="topbar"><div><strong>ALTALAND MATERIALS TRACKING & MONITORING</strong></div>
+    <div><button class="btn" onclick="refresh()">Refresh</button></div></div>
+  <div class="container">
+    <div class="card">
+      <h3>Real-Time Dashboard</h3>
+      <div id="dashboardBox">Loading...</div>
+    </div>
+  </div>
+
+<script>
+  function refresh() {
+    google.script.run.withSuccessHandler(renderDashboard).getDashboardData();
+  }
+
+  function renderDashboard(data) {
+    let html = '<h4>UPHSD LP</h4>';
+    html += '<table>';
+    data.uphsd.forEach(row => {
+      html += '<tr>';
+      row.forEach(cell => {
+        html += '<td>' + escapeHtml(cell) + '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</table>';
+
+    html += '<h4>PHMC</h4>';
+    html += '<table>';
+    data.phmc.forEach(row => {
+      html += '<tr>';
+      row.forEach(cell => {
+        html += '<td>' + escapeHtml(cell) + '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</table>';
+
+    document.getElementById('dashboardBox').innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    if (!s) return '';
+    return s.replace(/[&<>"']/g, function(m) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m];
+    });
+  }
+
+  refresh();
+</script>
+</body>
+</html>
