@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approve Access Requests</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root { --brand: #7b1e1e; }
+    body { background-color: #f8f9fa; }
+    .card-header { background-color: rgba(0,0,0,.03); }
+    .badge { font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="container my-4">
+    <div class="card shadow-sm border-0 rounded-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title mb-0"><i class="bi bi-patch-check-fill me-2"></i>Pending Access Requests</h3>
+        <button class="btn btn-sm btn-outline-primary" onclick="refresh()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+      </div>
+      <div class="card-body">
+        <div id="requestsBox" class="text-center">
+          <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+  <div class="modal fade" id="confirmModal" tabindex="-1"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function showToast(message, type = 'info') {
+    const toastContainer = document.querySelector('.toast-container');
+    const toastId = 'toast-' + Date.now();
+    const bgClass = { success: 'bg-success', error: 'bg-danger', info: 'bg-primary' }[type] || 'bg-secondary';
+    const icon = { success: 'bi-check-circle-fill', error: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' }[type] || 'bi-bell-fill';
+
+    const toastHtml = `
+      <div id="${toastId}" class="toast align-items-center text-white ${bgClass} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body"><i class="bi ${icon} me-2"></i>${message}</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>`;
+    toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+    const toastEl = document.getElementById(toastId);
+    const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+    toast.show();
+    toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+  }
+
+  function showConfirm(body, title, callback) {
+    const modalContainer = document.getElementById('confirmModal');
+    const modalHtml = `
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">${title}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body"><p>${body}</p></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+          </div>
+        </div>
+      </div>`;
+    modalContainer.innerHTML = modalHtml;
+    const confirmModal = new bootstrap.Modal(modalContainer);
+    modalContainer.querySelector('#confirmActionBtn').onclick = () => {
+      callback();
+      confirmModal.hide();
+    };
+    confirmModal.show();
+  }
+
+  function refresh() {
+    google.script.run.withSuccessHandler(renderRequests).getGrantRequests();
+  }
+
+  function renderRequests(requests) {
+    let html = '<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>ID</th><th>Email</th><th>Target Role</th><th>Reason</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>';
+    if (!requests || requests.length === 0) {
+      html += '<tr><td colspan="7" class="text-center text-muted">No pending requests found.</td></tr>';
+    } else {
+      requests.forEach(r => {
+        const statusBadge = r.status === 'PENDING' ? 'bg-warning text-dark' : (r.status === 'APPROVED' ? 'bg-success' : 'bg-danger');
+        html += `
+          <tr>
+            <td><small class="text-muted">${escapeHtml(r.id)}</small></td>
+            <td>${escapeHtml(r.email)}</td>
+            <td><span class="badge bg-secondary">${escapeHtml(r.target)}</span></td>
+            <td><small>${escapeHtml(r.reason)}</small></td>
+            <td><span class="badge ${statusBadge}">${escapeHtml(r.status)}</span></td>
+            <td>${new Date(r.createdAt).toLocaleString()}</td>
+            <td>`;
+        if (r.status === 'PENDING') {
+          html += `
+            <button class="btn btn-success btn-sm me-1" onclick="approveRequest('${r.id}')" title="Approve"><i class="bi bi-check-lg"></i></button>
+            <button class="btn btn-danger btn-sm" onclick="denyRequest('${r.id}')" title="Deny"><i class="bi bi-x-lg"></i></button>`;
+        }
+        html += '</td></tr>';
+      });
+    }
+    html += '</tbody></table></div>';
+    document.getElementById('requestsBox').innerHTML = html;
+  }
+
+  function approveRequest(id) {
+    showConfirm(`Are you sure you want to approve request ${id}?`, 'Confirm Approval', () => {
+      google.script.run.withSuccessHandler(() => {
+        showToast(`Request ${id} approved.`, 'success');
+        refresh();
+      }).approveGrantRequest(id);
+    });
+  }
+
+  function denyRequest(id) {
+    showConfirm(`Are you sure you want to deny request ${id}?`, 'Confirm Denial', () => {
+      google.script.run.withSuccessHandler(() => {
+        showToast(`Request ${id} denied.`, 'info');
+        refresh();
+      }).denyGrantRequest(id);
+    });
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#x27;'}[m])); }
+
+  document.addEventListener('DOMContentLoaded', refresh);
+</script>
+</body>
+</html>
