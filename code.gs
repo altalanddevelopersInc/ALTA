@@ -28,6 +28,18 @@ function getSheet(name){
 }
 
 /* ================================
+ ✅ REALTIME DATA
+================================ */
+function getSheetData(sheetName){
+  const ss = SpreadsheetApp.openById(TARGET_SHEET_ID);
+  const sh = ss.getSheetByName(sheetName);
+  if (!sh) {
+    return [];
+  }
+  return sh.getDataRange().getValues();
+}
+
+/* ================================
  ✅ AUDIT LOGGING
 ================================ */
 function logAudit(action, details){
