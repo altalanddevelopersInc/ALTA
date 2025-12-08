@@ -20,6 +20,24 @@
     <div><button class="btn" onclick="refresh()">Refresh</button></div></div>
   <div class="container">
     <div class="card">
+      <h3>Role Management</h3>
+      <label>Email</label><br><input id="email"><br>
+      <label>Role</label><br>
+      <select id="role">
+        <option>Operations</option><option>Property</option><option>Purchasing</option><option>IT</option><option>Admin</option>
+      </select><br><br>
+      <button class="btn" onclick="saveRole()">Save Role</button>
+      <button class="btn" onclick="refresh()">Refresh</button>
+    </div>
+    <div class="card">
+      <h3>Existing Roles</h3>
+      <div id="tableBox">Loading...</div>
+    </div>
+    <div class="card">
+      <h3>Notifications</h3>
+      <div id="notifyBox">Loading...</div>
+    </div>
+    <div class="card">
       <h3>Real-Time Dashboard</h3>
       <div id="dashboardBox">Loading...</div>
     </div>
@@ -27,6 +45,8 @@
 
 <script>
   function refresh() {
+    google.script.run.withSuccessHandler(renderTable).loadRoles();
+    google.script.run.withSuccessHandler(renderNotifications).getNotifications();
     google.script.run.withSuccessHandler(renderDashboard).getDashboardData();
   }
 
@@ -54,6 +74,43 @@
     html += '</table>';
 
     document.getElementById('dashboardBox').innerHTML = html;
+  }
+
+  function renderTable(data) {
+    const records = (data && data.records) || [];
+    let html = '<table><tr><th>Email</th><th>Role</th><th>Columns</th><th>Action</th></tr>';
+    records.forEach(r => {
+      html += '<tr><td>' + escapeHtml(r.email) + '</td><td>' + escapeHtml(r.role) + '</td><td>' + escapeHtml(r.columns) + '</td><td><button onclick="deleteRole(\'' + r.email + '\')" class="btn">Delete</button></td></tr>';
+    });
+    html += '</table>';
+    document.getElementById('tableBox').innerHTML = html;
+  }
+
+  function saveRole() {
+    const email = document.getElementById('email').value.trim();
+    const role = document.getElementById('role').value;
+    if (!email) {
+      alert('Email required');
+      return;
+    }
+    google.script.run.withSuccessHandler(() => {
+      refresh();
+      alert('Saved')
+    }).saveRoleEntry(email, role, '');
+  }
+
+  function deleteRole(email) {
+    if (!confirm('Delete ' + email + '?')) return;
+    google.script.run.withSuccessHandler(() => refresh()).deleteRoleEntry(email);
+  }
+
+  function renderNotifications(data) {
+    let html = '<table><tr><th>Time</th><th>Type</th><th>Message</th><th>Actor</th></tr>';
+    data.forEach(r => {
+      html += '<tr><td>' + new Date(r[0]).toLocaleString() + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>';
+    });
+    html += '</table>';
+    document.getElementById('notifyBox').innerHTML = html;
   }
 
   function escapeHtml(s) {
