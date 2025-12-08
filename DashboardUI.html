@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALTALAND Materials Dashboard</title>
+  <style>
+    :root{--brand:#7b1e1e;--bg:#f4f6f9;--card:#fff;--text:#222;--muted:#777}
+    body{font-family:Segoe UI, Arial; margin:0; background:var(--bg); color:var(--text)}
+    .topbar{background:var(--brand);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+    .container{padding:20px;max-width:1200px;margin:auto}
+    .card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08);margin-bottom:16px}
+    table{width:100%;border-collapse:collapse} th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    .btn{background:var(--brand);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    input,select{padding:8px;border-radius:8px;border:1px solid #ccc}
+  </style>
+</head>
+<body>
+  <div class="topbar"><div><strong>ALTALAND MATERIALS TRACKING & MONITORING</strong></div>
+    <div><button class="btn" onclick="refresh()">Refresh</button></div></div>
+  <div class="container">
+    <div class="card">
+      <h3>Role Management</h3>
+      <label>Email</label><br><input id="email"><br>
+      <label>Role</label><br>
+      <select id="role">
+        <option>Operations</option><option>Property</option><option>Purchasing</option><option>IT</option><option>Admin</option>
+      </select><br><br>
+      <button class="btn" onclick="saveRole()">Save Role</button>
+      <button class="btn" onclick="refresh()">Refresh</button>
+    </div>
+    <div class="card">
+      <h3>Existing Roles</h3>
+      <div id="tableBox">Loading...</div>
+    </div>
+    <div class="card">
+      <h3>Notifications</h3>
+      <div id="notifyBox">Loading...</div>
+    </div>
+  </div>
+
+<script>
+function refresh(){ google.script.run.withSuccessHandler(renderTable).loadRoles(); google.script.run.withSuccessHandler(renderNotifications).getNotifications(); }
+function renderTable(data){
+  const records=(data&&data.records)||[];
+  let html='<table><tr><th>Email</th><th>Role</th><th>Action</th></tr>';
+  records.forEach(r=>{ html += '<tr><td>'+escapeHtml(r.email)+'</td><td>'+escapeHtml(r.role)+'</td><td><button onclick="deleteRole('+JSON.stringify(r.email)+')" class="btn">Delete</button></td></tr>'; });
+  html += '</table>'; document.getElementById('tableBox').innerHTML = html;
+}
+function saveRole(){ const email=document.getElementById('email').value.trim(); const role=document.getElementById('role').value; if(!email){alert('Email required');return;} google.script.run.withSuccessHandler(()=>{refresh();alert('Saved')}).saveRoleEntry(email,role); }
+function deleteRole(email){ if(!confirm('Delete '+email+'?')) return; google.script.run.withSuccessHandler(()=>refresh()).deleteRoleEntry(email); }
+
+function renderNotifications(data){
+  let html='<table><tr><th>Time</th><th>Type</th><th>Message</th><th>Actor</th></tr>';
+  data.forEach(r=>{ html += '<tr><td>'+new Date(r[0]).toLocaleString()+'</td><td>'+escapeHtml(r[1])+'</td><td>'+escapeHtml(r[2])+'</td><td>'+escapeHtml(r[3])+'</td></tr>'; });
+  html += '</table>'; document.getElementById('notifyBox').innerHTML = html;
+}
+
+refresh();
+
+function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+</script>
+</body>
+</html>

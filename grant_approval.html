@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approve Access Requests</title>
+  <style>
+    :root{--brand:#7b1e1e;--bg:#f4f6f9;--card:#fff;--text:#222;--muted:#777}
+    body{font-family:Segoe UI, Arial; margin:0; background:var(--bg); color:var(--text)}
+    .container{padding:20px;max-width:1200px;margin:auto}
+    .card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08);margin-bottom:16px}
+    table{width:100%;border-collapse:collapse} th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    .btn{background:var(--brand);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .btn.approve{background:#28a745} .btn.deny{background:#dc3545}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h3>Pending Access Requests</h3>
+      <div id="requestsBox">Loading...</div>
+    </div>
+  </div>
+
+<script>
+function refresh(){ google.script.run.withSuccessHandler(renderRequests).getGrantRequests(); }
+
+function renderRequests(requests){
+  let html = '<table><tr><th>ID</th><th>Email</th><th>Target</th><th>Reason</th><th>Status</th><th>Created At</th><th>Actions</th></tr>';
+  requests.forEach(r => {
+    html += '<tr>';
+    html += '<td>' + escapeHtml(r.id) + '</td>';
+    html += '<td>' + escapeHtml(r.email) + '</td>';
+    html += '<td>' + escapeHtml(r.target) + '</td>';
+    html += '<td>' + escapeHtml(r.reason) + '</td>';
+    html += '<td>' + escapeHtml(r.status) + '</td>';
+    html += '<td>' + new Date(r.createdAt).toLocaleString() + '</td>';
+    html += '<td>';
+    if(r.status === 'PENDING'){
+      html += '<button class="btn approve" onclick="approveRequest(\''+r.id+'\')">Approve</button> ';
+      html += '<button class="btn deny" onclick="denyRequest(\''+r.id+'\')">Deny</button>';
+    }
+    html += '</td>';
+    html += '</tr>';
+  });
+  html += '</table>';
+  document.getElementById('requestsBox').innerHTML = html;
+}
+
+function approveRequest(id){
+  if(!confirm('Approve request ' + id + '?')) return;
+  google.script.run.withSuccessHandler(() => {
+    alert('Request ' + id + ' approved.');
+    refresh();
+  }).approveGrantRequest(id);
+}
+
+function denyRequest(id){
+  if(!confirm('Deny request ' + id + '?')) return;
+  google.script.run.withSuccessHandler(() => {
+    alert('Request ' + id + ' denied.');
+    refresh();
+  }).denyGrantRequest(id);
+}
+
+function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+
+refresh();
+</script>
+</body>
+</html>
