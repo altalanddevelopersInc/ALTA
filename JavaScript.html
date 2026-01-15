@@ -1,0 +1,896 @@
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const pageContent = document.getElementById('page-content');
+  const sidebarLinks = document.querySelectorAll('nav a');
+  const userEmailEl = document.getElementById('user-email');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  // --- Router ---
+  function loadPage(page) {
+    google.script.run.withSuccessHandler(html => {
+      pageContent.innerHTML = html;
+      history.pushState({ page }, '', `#${page}`);
+      // After loading page, initialize its specific JavaScript
+      if (typeof window[`init${page}Page`] === 'function') {
+        window[`init${page}Page`]();
+      }
+    }).include(page);
+  }
+
+  const page = location.hash.substring(1) || 'Dashboard';
+  loadPage(page);
+
+  sidebarLinks.forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const page = e.target.dataset.page;
+      loadPage(page);
+    });
+  });
+
+  // --- Authentication ---
+  google.script.run.withSuccessHandler(user => {
+    if (user) {
+      userEmailEl.textContent = user.email;
+    } else {
+      // Handle user not logged in
+    }
+  }).getCurrentUser();
+
+  google.script.run.withSuccessHandler(user => {
+    if (user) {
+      userEmailEl.textContent = user.email;
+      if (!['Admin', 'Manager'].includes(user.role)) {
+        document.querySelector('a[data-page="Items"]').style.display = 'none';
+        document.querySelector('a[data-page="Categories"]').style.display = 'none';
+        document.querySelector('a[data-page="Warehouses"]').style.display = 'none';
+        document.querySelector('a[data-page="Users"]').style.display = 'none';
+        document.querySelector('a[data-page="Settings"]').style.display = 'none';
+      }
+    } else {
+      // Handle user not logged in
+    }
+  }).getCurrentUser();
+
+  logoutBtn.addEventListener('click', () => {
+    // In a real app, you'd have a logout endpoint.
+    // For this example, we'll just simulate a logout.
+    window.location.reload();
+  });
+
+  // --- Page Initializers ---
+
+  // --- Dashboard ---
+  window.initDashboardPage = () => {
+    const totalStockValueEl = document.getElementById('total-stock-value');
+    const lowStockItemsEl = document.getElementById('low-stock-items');
+    const recentActivityEl = document.getElementById('recent-activity');
+    const stockDistributionChartCanvas = document.getElementById('stock-distribution-chart').getContext('2d');
+
+    google.script.run.withSuccessHandler(data => {
+      totalStockValueEl.textContent = `$${data.totalStockValue.toFixed(2)}`;
+
+      lowStockItemsEl.innerHTML = '';
+      data.lowStockItems.forEach(item => {
+        const li = `<li>${item.name} (${item.quantity})</li>`;
+        lowStockItemsEl.innerHTML += li;
+      });
+
+      recentActivityEl.innerHTML = '';
+      data.recentActivity.forEach(activity => {
+        const li = `<li>${activity.type} ${activity.quantity} of ${activity.itemName}</li>`;
+        recentActivityEl.innerHTML += li;
+      });
+
+      new Chart(stockDistributionChartCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(data.stockDistribution),
+          datasets: [{
+            data: Object.values(data.stockDistribution),
+            backgroundColor: ['#800000', '#C0C0C0', '#A9A9A9', '#D3D3D3', '#DCDCDC'],
+          }]
+        },
+      });
+    }).getDashboardData();
+  };
+
+  // --- Items ---
+  window.initItemsPage = () => {
+    const addItemBtn = document.getElementById('add-item-btn');
+    const itemModal = document.getElementById('item-modal');
+    const itemModalTitle = document.getElementById('item-modal-title');
+    const saveItemBtn = document.getElementById('save-item-btn');
+    const cancelItemBtn = document.getElementById('cancel-item-btn');
+    const itemForm = document.getElementById('item-form');
+    const itemIdInput = document.getElementById('item-id');
+    const itemNameInput = document.getElementById('item-name');
+    const itemCategorySelect = document.getElementById('item-category');
+    const itemUnitInput = document.getElementById('item-unit');
+    const itemPriceInput = document.getElementById('item-price');
+    const itemsTableBody = document.getElementById('items-table-body');
+    const itemSearch = document.getElementById('item-search');
+
+    let items = [];
+    let categories = [];
+
+    google.script.run.withSuccessHandler(user => {
+      if (!user || !['Admin', 'Manager'].includes(user.role)) {
+        addItemBtn.style.display = 'none';
+
+        // Hide all edit and delete buttons
+        const editButtons = document.querySelectorAll('.edit-item-btn');
+        const deleteButtons = document.querySelectorAll('.delete-item-btn');
+        editButtons.forEach(btn => btn.style.display = 'none');
+        deleteButtons.forEach(btn => btn.style.display = 'none');
+      }
+    }).getCurrentUser();
+
+    function renderTable(itemsToRender) {
+      itemsTableBody.innerHTML = '';
+      itemsToRender.forEach(item => {
+        const category = categories.find(c => c.id == item.categoryId) || {};
+        const row = `
+          <tr>
+            <td class="px-4 py-3">${item.id}</td>
+            <td class="px-4 py-3">${item.name}</td>
+            <td class="px-4 py-3">${category.name}</td>
+            <td class="px-4 py-3">${item.unit}</td>
+            <td class="px-4 py-3">${item.price}</td>
+            <td class="px-4 py-3">
+              <button class="text-sm text-blue-500 hover:text-blue-700 edit-item-btn" data-id="${item.id}">Edit</button>
+              <button class="ml-2 text-sm text-red-500 hover:text-red-700 delete-item-btn" data-id="${item.id}">Delete</button>
+            </td>
+          </tr>
+        `;
+        itemsTableBody.innerHTML += row;
+      });
+    }
+
+    function populateCategorySelect() {
+      itemCategorySelect.innerHTML = '<option value="">Select a category</option>';
+      categories.forEach(category => {
+        const option = `<option value="${category.id}">${category.name}</option>`;
+        itemCategorySelect.innerHTML += option;
+      });
+    }
+
+    function fetchItemsAndCategories() {
+      google.script.run.withSuccessHandler(data => {
+        categories = data;
+        populateCategorySelect();
+        google.script.run.withSuccessHandler(data => {
+          items = data;
+          renderTable(items);
+        }).getItems();
+      }).getCategories();
+    }
+
+    function openModal(title, item = {}) {
+      itemModalTitle.textContent = title;
+      itemIdInput.value = item.id || '';
+      itemNameInput.value = item.name || '';
+      itemCategorySelect.value = item.categoryId || '';
+      itemUnitInput.value = item.unit || '';
+      itemPriceInput.value = item.price || '';
+      itemModal.classList.remove('hidden');
+
+      // Load and display item files
+      const itemFilesList = document.getElementById('item-files-list');
+      itemFilesList.innerHTML = '';
+      if (item.id) {
+        google.script.run.withSuccessHandler(files => {
+          files.forEach(file => {
+            const li = `
+              <li class="flex items-center justify-between">
+                <a href="${file.fileUrl}" target="_blank" class="text-blue-500 hover:underline">${file.fileName}</a>
+                <button class="text-red-500 hover:text-red-700 delete-file-btn" data-file-id="${file.fileId}">Delete</button>
+              </li>
+            `;
+            itemFilesList.innerHTML += li;
+          });
+        }).getItemFiles(item.id);
+      }
+    }
+
+    function closeModal() {
+      itemForm.reset();
+      itemModal.classList.add('hidden');
+    }
+
+    addItemBtn.addEventListener('click', () => openModal('Add Item'));
+    cancelItemBtn.addEventListener('click', closeModal);
+
+    saveItemBtn.addEventListener('click', () => {
+      const item = {
+        id: itemIdInput.value,
+        name: itemNameInput.value,
+        categoryId: itemCategorySelect.value,
+        unit: itemUnitInput.value,
+        price: itemPriceInput.value,
+      };
+
+      const fileInput = document.getElementById('item-file');
+      const file = fileInput.files[0];
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const fileData = {
+            fileName: file.name,
+            mimeType: file.type,
+            content: e.target.result.split(',')[1]
+          };
+
+          const apiCall = item.id ? 'updateItemAndFile' : 'addItemAndFile';
+          google.script.run.withSuccessHandler(() => {
+            fetchItemsAndCategories();
+            closeModal();
+          })[apiCall](item, fileData);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const apiCall = item.id ? 'updateItem' : 'addItem';
+        google.script.run.withSuccessHandler(() => {
+          fetchItemsAndCategories();
+          closeModal();
+        })[apiCall](item);
+      }
+    });
+
+    document.getElementById('item-files-list').addEventListener('click', e => {
+      if (e.target.classList.contains('delete-file-btn')) {
+        const fileId = e.target.dataset.fileId;
+        if (confirm('Are you sure you want to delete this file?')) {
+          google.script.run.withSuccessHandler(() => {
+            // Refresh the file list
+            const itemId = document.getElementById('item-id').value;
+            const item = items.find(i => i.id == itemId);
+            openModal('Edit Item', item);
+          }).deleteFile(fileId);
+        }
+      }
+    });
+
+    itemsTableBody.addEventListener('click', e => {
+      if (e.target.classList.contains('edit-item-btn')) {
+        const id = e.target.dataset.id;
+        const item = items.find(i => i.id == id);
+        openModal('Edit Item', item);
+      }
+
+      if (e.target.classList.contains('delete-item-btn')) {
+        const id = e.target.dataset.id;
+        if (confirm('Are you sure you want to delete this item?')) {
+          google.script.run.withSuccessHandler(() => fetchItemsAndCategories()).deleteItem(id);
+        }
+      }
+    });
+
+    itemSearch.addEventListener('input', e => {
+      const searchTerm = e.target.value.toLowerCase();
+      const filteredItems = items.filter(i => {
+        const category = categories.find(c => c.id == i.categoryId) || {};
+        return i.name.toLowerCase().includes(searchTerm) || category.name.toLowerCase().includes(searchTerm)
+      });
+      renderTable(filteredItems);
+    });
+
+    fetchItemsAndCategories();
+  };
+
+  // --- Categories ---
+  window.initCategoriesPage = () => {
+    const addCategoryBtn = document.getElementById('add-category-btn');
+    const categoryModal = document.getElementById('category-modal');
+    const categoryModalTitle = document.getElementById('category-modal-title');
+    const saveCategoryBtn = document.getElementById('save-category-btn');
+    const cancelCategoryBtn = document.getElementById('cancel-category-btn');
+    const categoryForm = document.getElementById('category-form');
+    const categoryIdInput = document.getElementById('category-id');
+    const categoryNameInput = document.getElementById('category-name');
+    const categoriesTableBody = document.getElementById('categories-table-body');
+    const categorySearch = document.getElementById('category-search');
+
+    let categories = [];
+
+    google.script.run.withSuccessHandler(user => {
+      if (!user || !['Admin', 'Manager'].includes(user.role)) {
+        addCategoryBtn.style.display = 'none';
+
+        // Hide all edit and delete buttons
+        const editButtons = document.querySelectorAll('.edit-category-btn');
+        const deleteButtons = document.querySelectorAll('.delete-category-btn');
+        editButtons.forEach(btn => btn.style.display = 'none');
+        deleteButtons.forEach(btn => btn.style.display = 'none');
+      }
+    }).getCurrentUser();
+
+    function renderTable(categoriesToRender) {
+      categoriesTableBody.innerHTML = '';
+      categoriesToRender.forEach(category => {
+        const row = `
+          <tr>
+            <td class="px-4 py-3">${category.id}</td>
+            <td class="px-4 py-3">${category.name}</td>
+            <td class="px-4 py-3">
+              <button class="text-sm text-blue-500 hover:text-blue-700 edit-category-btn" data-id="${category.id}">Edit</button>
+              <button class="ml-2 text-sm text-red-500 hover:text-red-700 delete-category-btn" data-id="${category.id}">Delete</button>
+            </td>
+          </tr>
+        `;
+        categoriesTableBody.innerHTML += row;
+      });
+    }
+
+    function fetchCategories() {
+      google.script.run.withSuccessHandler(data => {
+        categories = data;
+        renderTable(categories);
+      }).getCategories();
+    }
+
+    function openModal(title, category = {}) {
+      categoryModalTitle.textContent = title;
+      categoryIdInput.value = category.id || '';
+      categoryNameInput.value = category.name || '';
+      categoryModal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      categoryForm.reset();
+      categoryModal.classList.add('hidden');
+    }
+
+    addCategoryBtn.addEventListener('click', () => openModal('Add Category'));
+    cancelCategoryBtn.addEventListener('click', closeModal);
+
+    saveCategoryBtn.addEventListener('click', () => {
+      const category = {
+        id: categoryIdInput.value,
+        name: categoryNameInput.value,
+      };
+
+      const apiCall = category.id ? 'updateCategory' : 'addCategory';
+      google.script.run.withSuccessHandler(() => {
+        fetchCategories();
+        closeModal();
+      })[apiCall](category);
+    });
+
+    categoriesTableBody.addEventListener('click', e => {
+      if (e.target.classList.contains('edit-category-btn')) {
+        const id = e.target.dataset.id;
+        const category = categories.find(c => c.id == id);
+        openModal('Edit Category', category);
+      }
+
+      if (e.target.classList.contains('delete-category-btn')) {
+        const id = e.target.dataset.id;
+        if (confirm('Are you sure you want to delete this category?')) {
+          google.script.run.withSuccessHandler(() => fetchCategories()).deleteCategory(id);
+        }
+      }
+    });
+
+    categorySearch.addEventListener('input', e => {
+      const searchTerm = e.target.value.toLowerCase();
+      const filteredCategories = categories.filter(c => c.name.toLowerCase().includes(searchTerm));
+      renderTable(filteredCategories);
+    });
+
+    fetchCategories();
+  };
+
+  // --- Warehouses ---
+  window.initWarehousesPage = () => {
+    const addWarehouseBtn = document.getElementById('add-warehouse-btn');
+    const warehouseModal = document.getElementById('warehouse-modal');
+    const warehouseModalTitle = document.getElementById('warehouse-modal-title');
+    const saveWarehouseBtn = document.getElementById('save-warehouse-btn');
+    const cancelWarehouseBtn = document.getElementById('cancel-warehouse-btn');
+    const warehouseForm = document.getElementById('warehouse-form');
+    const warehouseIdInput = document.getElementById('warehouse-id');
+    const warehouseNameInput = document.getElementById('warehouse-name');
+    const warehouseLocationInput = document.getElementById('warehouse-location');
+    const warehousesTableBody = document.getElementById('warehouses-table-body');
+    const warehouseSearch = document.getElementById('warehouse-search');
+
+    let warehouses = [];
+
+    google.script.run.withSuccessHandler(user => {
+      if (!user || !['Admin', 'Manager'].includes(user.role)) {
+        addWarehouseBtn.style.display = 'none';
+
+        // Hide all edit and delete buttons
+        const editButtons = document.querySelectorAll('.edit-warehouse-btn');
+        const deleteButtons = document.querySelectorAll('.delete-warehouse-btn');
+        editButtons.forEach(btn => btn.style.display = 'none');
+        deleteButtons.forEach(btn => btn.style.display = 'none');
+      }
+    }).getCurrentUser();
+
+    function renderTable(warehousesToRender) {
+      warehousesTableBody.innerHTML = '';
+      warehousesToRender.forEach(warehouse => {
+        const row = `
+          <tr>
+            <td class="px-4 py-3">${warehouse.id}</td>
+            <td class="px-4 py-3">${warehouse.name}</td>
+            <td class="px-4 py-3">${warehouse.location}</td>
+            <td class="px-4 py-3">
+              <button class="text-sm text-blue-500 hover:text-blue-700 edit-warehouse-btn" data-id="${warehouse.id}">Edit</button>
+              <button class="ml-2 text-sm text-red-500 hover:text-red-700 delete-warehouse-btn" data-id="${warehouse.id}">Delete</button>
+            </td>
+          </tr>
+        `;
+        warehousesTableBody.innerHTML += row;
+      });
+    }
+
+    function fetchWarehouses() {
+      google.script.run.withSuccessHandler(data => {
+        warehouses = data;
+        renderTable(warehouses);
+      }).getWarehouses();
+    }
+
+    function openModal(title, warehouse = {}) {
+      warehouseModalTitle.textContent = title;
+      warehouseIdInput.value = warehouse.id || '';
+      warehouseNameInput.value = warehouse.name || '';
+      warehouseLocationInput.value = warehouse.location || '';
+      warehouseModal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      warehouseForm.reset();
+      warehouseModal.classList.add('hidden');
+    }
+
+    addWarehouseBtn.addEventListener('click', () => openModal('Add Warehouse'));
+    cancelWarehouseBtn.addEventListener('click', closeModal);
+
+    saveWarehouseBtn.addEventListener('click', () => {
+      const warehouse = {
+        id: warehouseIdInput.value,
+        name: warehouseNameInput.value,
+        location: warehouseLocationInput.value,
+      };
+
+      const apiCall = warehouse.id ? 'updateWarehouse' : 'addWarehouse';
+      google.script.run.withSuccessHandler(() => {
+        fetchWarehouses();
+        closeModal();
+      })[apiCall](warehouse);
+    });
+
+    warehousesTableBody.addEventListener('click', e => {
+      if (e.target.classList.contains('edit-warehouse-btn')) {
+        const id = e.target.dataset.id;
+        const warehouse = warehouses.find(w => w.id == id);
+        openModal('Edit Warehouse', warehouse);
+      }
+
+      if (e.target.classList.contains('delete-warehouse-btn')) {
+        const id = e.target.dataset.id;
+        if (confirm('Are you sure you want to delete this warehouse?')) {
+          google.script.run.withSuccessHandler(() => fetchWarehouses()).deleteWarehouse(id);
+        }
+      }
+    });
+
+    warehouseSearch.addEventListener('input', e => {
+      const searchTerm = e.target.value.toLowerCase();
+      const filteredWarehouses = warehouses.filter(w => w.name.toLowerCase().includes(searchTerm) || w.location.toLowerCase().includes(searchTerm));
+      renderTable(filteredWarehouses);
+    });
+
+    fetchWarehouses();
+  };
+
+  // --- Stock ---
+  window.initStockPage = () => {
+    const stockInForm = document.getElementById('stock-in-form');
+    const stockOutForm = document.getElementById('stock-out-form');
+    const stockInItemSelect = document.getElementById('stock-in-item');
+    const stockInWarehouseSelect = document.getElementById('stock-in-warehouse');
+    const stockOutItemSelect = document.getElementById('stock-out-item');
+    const stockOutWarehouseSelect = document.getElementById('stock-out-warehouse');
+    const stockHistoryTableBody = document.getElementById('stock-history-table-body');
+
+    let items = [];
+    let warehouses = [];
+    let stockHistory = [];
+    let users = [];
+
+    function populateSelects() {
+      stockInItemSelect.innerHTML = '<option value="">Select an item</option>';
+      stockOutItemSelect.innerHTML = '<option value="">Select an item</option>';
+      items.forEach(item => {
+        const option = `<option value="${item.id}">${item.name}</option>`;
+        stockInItemSelect.innerHTML += option;
+        stockOutItemSelect.innerHTML += option;
+      });
+
+      stockInWarehouseSelect.innerHTML = '<option value="">Select a warehouse</option>';
+      stockOutWarehouseSelect.innerHTML = '<option value="">Select a warehouse</option>';
+      warehouses.forEach(warehouse => {
+        const option = `<option value="${warehouse.id}">${warehouse.name}</option>`;
+        stockInWarehouseSelect.innerHTML += option;
+        stockOutWarehouseSelect.innerHTML += option;
+      });
+    }
+
+    function renderHistoryTable() {
+      stockHistoryTableBody.innerHTML = '';
+      stockHistory.forEach(stock => {
+        const item = items.find(i => i.id == stock.itemId) || {};
+        const warehouse = warehouses.find(w => w.id == stock.warehouseId) || {};
+        const user = users.find(u => u.email == stock.user) || {};
+        const row = `
+          <tr>
+            <td class="px-4 py-3">${new Date(stock.date).toLocaleString()}</td>
+            <td class="px-4 py-3">${item.name}</td>
+            <td class="px-4 py-3">${warehouse.name}</td>
+            <td class="px-4 py-3">${stock.type}</td>
+            <td class="px-4 py-3">${stock.quantity}</td>
+            <td class="px-4 py-3">${user.email}</td>
+          </tr>
+        `;
+        stockHistoryTableBody.innerHTML += row;
+      });
+    }
+
+    function fetchData() {
+      google.script.run.withSuccessHandler(data => {
+        items = data;
+        google.script.run.withSuccessHandler(data => {
+          warehouses = data;
+          populateSelects();
+          google.script.run.withSuccessHandler(data => {
+            users = data;
+            google.script.run.withSuccessHandler(data => {
+              stockHistory = data;
+              renderHistoryTable();
+            }).getStock();
+          }).getUsers();
+        }).getWarehouses();
+      }).getItems();
+    }
+
+    stockInForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const stock = {
+        itemId: document.getElementById('stock-in-item').value,
+        warehouseId: document.getElementById('stock-in-warehouse').value,
+        quantity: document.getElementById('stock-in-quantity').value,
+        type: 'IN',
+      };
+      google.script.run.withSuccessHandler(() => {
+        fetchData();
+        stockInForm.reset();
+      }).addStock(stock);
+    });
+
+    stockOutForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const stock = {
+        itemId: document.getElementById('stock-out-item').value,
+        warehouseId: document.getElementById('stock-out-warehouse').value,
+        quantity: document.getElementById('stock-out-quantity').value,
+        type: 'OUT',
+      };
+      google.script.run.withSuccessHandler(() => {
+        fetchData();
+        stockOutForm.reset();
+      }).addStock(stock);
+    });
+
+    fetchData();
+  };
+
+  // --- Users ---
+  window.initUsersPage = () => {
+    const addUserBtn = document.getElementById('add-user-btn');
+    const userModal = document.getElementById('user-modal');
+    const userModalTitle = document.getElementById('user-modal-title');
+    const saveUserBtn = document.getElementById('save-user-btn');
+    const cancelUserBtn = document.getElementById('cancel-user-btn');
+    const userForm = document.getElementById('user-form');
+    const userIdInput = document.getElementById('user-id');
+    const userEmailInput = document.getElementById('user-email-input');
+    const userRoleSelect = document.getElementById('user-role');
+    const usersTableBody = document.getElementById('users-table-body');
+    const userSearch = document.getElementById('user-search');
+
+    let users = [];
+
+    function renderTable(usersToRender) {
+      usersTableBody.innerHTML = '';
+      usersToRender.forEach(user => {
+        const row = `
+          <tr>
+            <td class="px-4 py-3">${user.id}</td>
+            <td class="px-4 py-3">${user.email}</td>
+            <td class="px-4 py-3">${user.role}</td>
+            <td class="px-4 py-3">
+              <button class="text-sm text-blue-500 hover:text-blue-700 edit-user-btn" data-id="${user.id}">Edit</button>
+              <button class="ml-2 text-sm text-red-500 hover:text-red-700 delete-user-btn" data-id="${user.id}">Delete</button>
+            </td>
+          </tr>
+        `;
+        usersTableBody.innerHTML += row;
+      });
+    }
+
+    function fetchUsers() {
+      google.script.run.withSuccessHandler(data => {
+        users = data;
+        renderTable(users);
+      }).getUsers();
+    }
+
+    function openModal(title, user = {}) {
+      userModalTitle.textContent = title;
+      userIdInput.value = user.id || '';
+      userEmailInput.value = user.email || '';
+      userRoleSelect.value = user.role || 'Warehouse Custodian';
+      userModal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      userForm.reset();
+      userModal.classList.add('hidden');
+    }
+
+    addUserBtn.addEventListener('click', () => openModal('Add User'));
+    cancelUserBtn.addEventListener('click', closeModal);
+
+    saveUserBtn.addEventListener('click', () => {
+      const user = {
+        id: userIdInput.value,
+        email: userEmailInput.value,
+        role: userRoleSelect.value,
+      };
+
+      const apiCall = user.id ? 'updateUser' : 'addUser';
+      google.script.run.withSuccessHandler(() => {
+        fetchUsers();
+        closeModal();
+      })[apiCall](user);
+    });
+
+    usersTableBody.addEventListener('click', e => {
+      if (e.target.classList.contains('edit-user-btn')) {
+        const id = e.target.dataset.id;
+        const user = users.find(u => u.id == id);
+        openModal('Edit User', user);
+      }
+
+      if (e.target.classList.contains('delete-user-btn')) {
+        const id = e.target.dataset.id;
+        if (confirm('Are you sure you want to delete this user?')) {
+          google.script.run.withSuccessHandler(() => fetchUsers()).deleteUser(id);
+        }
+      }
+    });
+
+    userSearch.addEventListener('input', e => {
+      const searchTerm = e.target.value.toLowerCase();
+      const filteredUsers = users.filter(u => u.email.toLowerCase().includes(searchTerm));
+      renderTable(filteredUsers);
+    });
+
+    google.script.run.withSuccessHandler(user => {
+      if (!user || user.role !== 'Admin') {
+        document.getElementById('users-content').innerHTML = '<p>You do not have permission to view this page.</p>';
+      } else {
+        fetchUsers();
+      }
+    }).getCurrentUser();
+  };
+
+  // --- Transfers ---
+  window.initTransfersPage = () => {
+    const transferForm = document.getElementById('transfer-form');
+    const transferItemSelect = document.getElementById('transfer-item');
+    const fromWarehouseSelect = document.getElementById('from-warehouse');
+    const toWarehouseSelect = document.getElementById('to-warehouse');
+    const transferHistoryTableBody = document.getElementById('transfer-history-table-body');
+
+    let items = [];
+    let warehouses = [];
+    let transfers = [];
+    let users = [];
+
+    function populateSelects() {
+      transferItemSelect.innerHTML = '<option value="">Select an item</option>';
+      items.forEach(item => {
+        const option = `<option value="${item.id}">${item.name}</option>`;
+        transferItemSelect.innerHTML += option;
+      });
+
+      fromWarehouseSelect.innerHTML = '<option value="">Select a warehouse</option>';
+      toWarehouseSelect.innerHTML = '<option value="">Select a warehouse</option>';
+      warehouses.forEach(warehouse => {
+        const option = `<option value="${warehouse.id}">${warehouse.name}</option>`;
+        fromWarehouseSelect.innerHTML += option;
+        toWarehouseSelect.innerHTML += option;
+      });
+    }
+
+    function renderHistoryTable() {
+      transferHistoryTableBody.innerHTML = '';
+      transfers.forEach(transfer => {
+        const item = items.find(i => i.id == transfer.itemId) || {};
+        const fromWarehouse = warehouses.find(w => w.id == transfer.fromWarehouseId) || {};
+        const toWarehouse = warehouses.find(w => w.id == transfer.toWarehouseId) || {};
+        const user = users.find(u => u.email == transfer.user) || {};
+        const row = `
+          <tr>
+            <td class="px-4 py-3">${new Date(transfer.date).toLocaleString()}</td>
+            <td class="px-4 py-3">${item.name}</td>
+            <td class="px-4 py-3">${fromWarehouse.name}</td>
+            <td class="px-4 py-3">${toWarehouse.name}</td>
+            <td class="px-4 py-3">${transfer.quantity}</td>
+            <td class="px-4 py-3">${user.email}</td>
+          </tr>
+        `;
+        transferHistoryTableBody.innerHTML += row;
+      });
+    }
+
+    function fetchData() {
+      google.script.run.withSuccessHandler(data => {
+        items = data;
+        google.script.run.withSuccessHandler(data => {
+          warehouses = data;
+          populateSelects();
+          google.script.run.withSuccessHandler(data => {
+            users = data;
+            google.script.run.withSuccessHandler(data => {
+              transfers = data;
+              renderHistoryTable();
+            }).getTransfers();
+          }).getUsers();
+        }).getWarehouses();
+      }).getItems();
+    }
+
+    transferForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const transfer = {
+        itemId: document.getElementById('transfer-item').value,
+        fromWarehouseId: document.getElementById('from-warehouse').value,
+        toWarehouseId: document.getElementById('to-warehouse').value,
+        quantity: document.getElementById('transfer-quantity').value,
+      };
+      google.script.run.withSuccessHandler(() => {
+        fetchData();
+        transferForm.reset();
+      }).addTransfer(transfer);
+    });
+
+    fetchData();
+  };
+
+  // --- Settings ---
+  window.initSettingsPage = () => {
+    const settingsForm = document.getElementById('settings-form');
+    const lowStockThresholdInput = document.getElementById('low-stock-threshold');
+    const fromEmailInput = document.getElementById('from-email');
+
+    function fetchSettings() {
+      google.script.run.withSuccessHandler(settings => {
+        lowStockThresholdInput.value = settings.lowStockThreshold || 10;
+        fromEmailInput.value = settings.fromEmail || 'onboarding@resend.dev';
+      }).getSettings();
+    }
+
+    settingsForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const settings = {
+        lowStockThreshold: lowStockThresholdInput.value,
+        fromEmail: fromEmailInput.value,
+      };
+      google.script.run.withSuccessHandler(() => {
+        alert('Settings saved successfully!');
+      }).updateSettings(settings);
+    });
+
+    google.script.run.withSuccessHandler(user => {
+      if (!user || !['Admin', 'Manager'].includes(user.role)) {
+        document.getElementById('settings-content').innerHTML = '<p>You do not have permission to view this page.</p>';
+      } else {
+        fetchSettings();
+      }
+    }).getCurrentUser();
+  };
+
+  // --- Reports ---
+  window.initReportsPage = () => {
+    const reportItemSelect = document.getElementById('report-item');
+    const reportWarehouseSelect = document.getElementById('report-warehouse');
+    const generateReportBtn = document.getElementById('generate-report-btn');
+    const exportCsvBtn = document.getElementById('export-csv-btn');
+    const exportPdfBtn = document.getElementById('export-pdf-btn');
+    const reportTableBody = document.getElementById('report-table-body');
+
+    function populateSelects(items, warehouses) {
+      reportItemSelect.innerHTML = '<option value="">All Items</option>';
+      items.forEach(item => {
+        const option = `<option value="${item.id}">${item.name}</option>`;
+        reportItemSelect.innerHTML += option;
+      });
+
+      reportWarehouseSelect.innerHTML = '<option value="">All Warehouses</option>';
+      warehouses.forEach(warehouse => {
+        const option = `<option value="${warehouse.id}">${warehouse.name}</option>`;
+        reportWarehouseSelect.innerHTML += option;
+      });
+    }
+
+    function generateReport() {
+      const filters = {
+        selectedItemId: reportItemSelect.value,
+        selectedWarehouseId: reportWarehouseSelect.value,
+        startDate: document.getElementById('report-start-date').value,
+        endDate: document.getElementById('report-end-date').value,
+      };
+
+      google.script.run.withSuccessHandler(data => {
+        renderReportTable(data);
+      }).getReportData(filters);
+    }
+
+    function renderReportTable(data) {
+      reportTableBody.innerHTML = '';
+      data.forEach(d => {
+        const row = `
+          <tr>
+            <td class="px-4 py-3">${d.item.name}</td>
+            <td class="px-4 py-3">${d.warehouse.name}</td>
+            <td class="px-4 py-3">${d.opening}</td>
+            <td class="px-4 py-3">${d.in}</td>
+            <td class="px-4 py-3">${d.out}</td>
+            <td class="px-4 py-3">${d.closing}</td>
+          </tr>
+        `;
+        reportTableBody.innerHTML += row;
+      });
+    }
+
+    function exportToCsv() {
+        const headers = ['Item', 'Warehouse', 'Opening Stock', 'Stock In', 'Stock Out', 'Closing Stock'];
+        const rows = Array.from(reportTableBody.querySelectorAll('tr')).map(row =>
+            Array.from(row.querySelectorAll('td')).map(td => td.textContent)
+        );
+        let csvContent = "data:text/csv;charset=utf-8," + headers.join(',') + '\n' + rows.map(e => e.join(',')).join('\n');
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "stock_report.csv");
+        document.body.appendChild(link);
+        link.click();
+    }
+
+    function exportToPdf() {
+      // In a real app, you'd use a library like jsPDF.
+      // For this example, we'll just print the page.
+      window.print();
+    }
+
+    generateReportBtn.addEventListener('click', generateReport);
+    exportCsvBtn.addEventListener('click', exportToCsv);
+    exportPdfBtn.addEventListener('click', exportToPdf);
+
+    google.script.run.withSuccessHandler(items => {
+      google.script.run.withSuccessHandler(warehouses => {
+        populateSelects(items, warehouses);
+      }).getWarehouses();
+    }).getItems();
+  };
+});
+</script>

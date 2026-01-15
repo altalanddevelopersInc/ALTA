@@ -1,0 +1,66 @@
+<div id="stock-content">
+  <h2 class="text-3xl font-semibold text-gray-800">Stock IN/OUT</h2>
+  <div class="mt-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Stock In -->
+      <div class="bg-white p-6 rounded-md shadow-md">
+        <h3 class="text-lg font-medium text-gray-600">Stock In</h3>
+        <form id="stock-in-form" class="mt-4 space-y-4">
+          <div>
+            <label for="stock-in-item" class="block text-sm font-medium text-gray-700">Item</label>
+            <select id="stock-in-item" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm" required></select>
+          </div>
+          <div>
+            <label for="stock-in-warehouse" class="block text-sm font-medium text-gray-700">Warehouse</label>
+            <select id="stock-in-warehouse" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm" required></select>
+          </div>
+          <div>
+            <label for="stock-in-quantity" class="block text-sm font-medium text-gray-700">Quantity</label>
+            <input type="number" id="stock-in-quantity" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm" required>
+          </div>
+          <button type="submit" class="w-full bg-primary text-white px-4 py-2 rounded-md hover:bg-opacity-80">Stock In</button>
+        </form>
+      </div>
+      <!-- Stock Out -->
+      <div class="bg-white p-6 rounded-md shadow-md">
+        <h3 class="text-lg font-medium text-gray-600">Stock Out</h3>
+        <form id="stock-out-form" class="mt-4 space-y-4">
+          <div>
+            <label for="stock-out-item" class="block text-sm font-medium text-gray-700">Item</label>
+            <select id="stock-out-item" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm" required></select>
+          </div>
+          <div>
+            <label for="stock-out-warehouse" class="block text-sm font-medium text-gray-700">Warehouse</label>
+            <select id="stock-out-warehouse" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm" required></select>
+          </div>
+          <div>
+            <label for="stock-out-quantity" class="block text-sm font-medium text-gray-700">Quantity</label>
+            <input type="number" id="stock-out-quantity" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm" required>
+          </div>
+          <button type="submit" class="w-full bg-primary text-white px-4 py-2 rounded-md hover:bg-opacity-80">Stock Out</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="mt-8">
+      <h3 class="text-lg font-medium text-gray-600">Stock History</h3>
+      <div class="mt-4">
+        <table class="w-full whitespace-no-wrap">
+          <thead>
+            <tr class="text-xs font-semibold tracking-wide text-left text-gray-500 uppercase border-b bg-gray-50">
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3">Item</th>
+              <th class="px-4 py-3">Warehouse</th>
+              <th class="px-4 py-3">Type</th>
+              <th class="px-4 py-3">Quantity</th>
+              <th class="px-4 py-3">User</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y" id="stock-history-table-body">
+            <!-- Stock history rows will be dynamically inserted here -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

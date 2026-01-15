@@ -1,0 +1,48 @@
+<div id="reports-content">
+  <h2 class="text-3xl font-semibold text-gray-800">Reports</h2>
+  <div class="mt-8">
+    <div class="bg-white p-6 rounded-md shadow-md">
+      <h3 class="text-lg font-medium text-gray-600">Stock Inventory Report</h3>
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div>
+          <label for="report-item" class="block text-sm font-medium text-gray-700">Item</label>
+          <select id="report-item" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"></select>
+        </div>
+        <div>
+          <label for="report-warehouse" class="block text-sm font-medium text-gray-700">Warehouse</label>
+          <select id="report-warehouse" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"></select>
+        </div>
+        <div>
+          <label for="report-start-date" class="block text-sm font-medium text-gray-700">Start Date</label>
+          <input type="date" id="report-start-date" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+        </div>
+        <div>
+          <label for="report-end-date" class="block text-sm font-medium text-gray-700">End Date</label>
+          <input type="date" id="report-end-date" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button id="generate-report-btn" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-opacity-80">Generate Report</button>
+        <button id="export-csv-btn" class="ml-4 bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-opacity-80">Export to CSV</button>
+        <button id="export-pdf-btn" class="ml-4 bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-opacity-80">Export to PDF</button>
+      </div>
+    </div>
+    <div class="mt-8">
+      <table class="w-full whitespace-no-wrap">
+        <thead>
+          <tr class="text-xs font-semibold tracking-wide text-left text-gray-500 uppercase border-b bg-gray-50">
+            <th class="px-4 py-3">Item</th>
+            <th class="px-4 py-3">Warehouse</th>
+            <th class="px-4 py-3">Opening Stock</th>
+            <th class="px-4 py-3">Stock In</th>
+            <th class="px-4 py-3">Stock Out</th>
+            <th class="px-4 py-3">Closing Stock</th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y" id="report-table-body">
+          <!-- Report rows will be dynamically inserted here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
