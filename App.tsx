@@ -1,15 +1,15 @@
 
 import React, { useRef } from 'react';
-import Header from './components/Header';
-import Hero from './components/Hero';
-import About from './components/About';
-import Projects from './components/Projects';
+import Header from './Header';
+import Hero from './Hero';
+import About from './About';
+import Projects from './Projects';
 import Services from './Services';
-import Testimonials from './components/Testimonials';
-import Careers from './components/Careers';
-import ContactForm from './components/ContactForm';
-import Footer from './components/Footer';
-import BackToTopButton from './components/BackToTopButton';
+import Testimonials from './Testimonials';
+import Careers from './Careers';
+import ContactForm from './ContactForm';
+import Footer from './Footer';
+import BackToTopButton from './BackToTopButton';
 
 const App: React.FC = () => {
   const aboutRef = useRef<HTMLDivElement>(null);
