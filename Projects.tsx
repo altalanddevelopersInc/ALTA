@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import useIntersectionObserver from '../hooks/useIntersectionObserver';
+import useIntersectionObserver from './useIntersectionObserver';
 import { GoogleGenAI } from "@google/genai";
 
 interface ProjectMedia {

@@ -1,6 +1,6 @@
 
 import React, { useRef } from 'react';
-import useIntersectionObserver from '../hooks/useIntersectionObserver';
+import useIntersectionObserver from './useIntersectionObserver';
 
 interface CorePillar {
   title: string;
