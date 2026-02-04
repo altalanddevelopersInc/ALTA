@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALTALAND DEVELOPERS INC - MATERIALS TRACKING AND MONITORING</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --primary-color: #800000; /* Maroon */
+      --background-color: #FFFFFF; /* White */
+    }
+    .bg-primary { background-color: var(--primary-color); }
+    .text-primary { color: var(--primary-color); }
+    .border-primary { border-color: var(--primary-color); }
+  </style>
+  <?!= include('CSS'); ?>
+</head>
+<body class="bg-gray-100">
+  <div id="app" class="flex h-screen">
+    <!-- Sidebar -->
+    <div id="sidebar-container">
+      <?!= include('Sidebar'); ?>
+    </div>
+
+    <!-- Main content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+      <!-- Navbar -->
+      <header class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+          <h1 class="text-2xl font-semibold text-gray-800">Inventory Management System</h1>
+          <div class="flex items-center">
+            <img class="h-10" src="https://i.ibb.co/tPGVcmD/ALTA-LAND-DEVELOPERS-INC-LOGO.png" alt="ALTALAND DEVELOPERS INC">
+            <span class="ml-4" id="user-email"></span>
+            <button id="logout-btn" class="ml-4 text-sm font-medium text-gray-500 hover:text-gray-700">Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page content -->
+      <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-200">
+        <div class="container mx-auto px-6 py-8">
+          <div id="page-content">
+            <!-- Dynamic content will be loaded here -->
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <?!= include('JavaScript'); ?>
+</body>
+</html>
