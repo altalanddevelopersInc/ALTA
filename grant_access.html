@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request Access</title>
+  <style>
+    :root{--brand:#7b1e1e;--bg:#f4f6f9;--card:#fff;--text:#222;--muted:#777}
+    body{font-family:Segoe UI, Arial; margin:0; background:var(--bg); color:var(--text)}
+    .container{padding:20px;max-width:600px;margin:auto}
+    .card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08);margin-bottom:16px}
+    .btn{background:var(--brand);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #ccc;box-sizing:border-box}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h3>Request Access</h3>
+      <label>Email</label><br><input id="email" type="email"><br><br>
+      <label>Target Role</label><br>
+      <select id="target">
+        <option>Operations</option><option>Property</option><option>Purchasing</option><option>IT</option><option>Admin</option>
+      </select><br><br>
+      <label>Reason</label><br>
+      <textarea id="reason" rows="4"></textarea><br><br>
+      <button class="btn" onclick="submitRequest()">Submit Request</button>
+    </div>
+  </div>
+
+<script>
+function submitRequest(){
+  const email = document.getElementById('email').value.trim();
+  const target = document.getElementById('target').value;
+  const reason = document.getElementById('reason').value.trim();
+  if(!email || !target || !reason){
+    alert('All fields are required.');
+    return;
+  }
+  google.script.run.withSuccessHandler(id => {
+    alert('Request submitted successfully. Your request ID is ' + id);
+    google.script.host.close();
+  }).submitGrantAccessRequest(email, target, reason);
+}
+</script>
+</body>
+</html>

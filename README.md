@@ -1,20 +1,15 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# ALTALAND DEVELOPERS INC - MATERIALS TRACKING AND MONITORING
+Full enterprise package - Installation & usage guide
 
-# Run and deploy your AI Studio app
+Sheet ID: 1fda101oAZqqOvpnYbnyjRPXiuoGG4madz5ce8QVvluk
 
-This contains everything you need to run your app locally.
+Steps:
+1. Open the target Google Sheet. Ensure tabs 'UPHSD LP' and 'PHMC' exist.
+2. In the sheet: Extensions -> Apps Script. Create project.
+3. Create a 'code.gs' file and paste the provided code.gs contents.
+4. Add HTML files (DashboardUI, RoleAdminUi, grant_access, grant_approval) with provided HTML.
+5. Save. Run function initAll() once to create necessary sheets and trigger.
+6. Deploy -> New deployment -> Web app. Execute as: Me. Who has access: Anyone/Your domain.
+7. Use Web App URL to manage roles and grants. Check AuditLogs and Notifications tabs for events.
 
-View your app in AI Studio: https://ai.studio/apps/drive/1x84HscoODt9a_mcEdKREM4xK3mNnfTAW
-
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Included files: code.gs, DashboardUI.html, RoleAdminUi.html, grant_access.html, grant_approval.html
